@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugin": [
+    "git-bash-opencode-plugin",
+    "~/.config/opencode/plugins/git-bash-opencode-plugin.ts"
+  ],
+  "instructions": [
+    "On Windows, prefer bash* plugin tools (bashExec, bashGrep, bashFind) over PowerShell for Unix commands."
+  ]
+}
