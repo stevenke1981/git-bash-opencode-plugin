@@ -74,48 +74,40 @@ async function installDependencies() {
   }
 }
 
+async function readJsoncConfig(filePath) {
+  const raw = await fs.readFile(filePath, "utf8");
+  const stripped = raw.replace(/^\s*\/\/.*$/gm, "").replace(/,\s*([}\]])/g, "$1");
+  return JSON.parse(stripped);
+}
+
 async function registerInConfig(pluginEntry) {
   const candidates = ["opencode.jsonc", "opencode.json"];
-  let configFile = null;
+  let updated = 0;
   for (const name of candidates) {
-    const p = path.join(CONFIG_DIR, name);
-    if (await exists(p)) {
-      configFile = p;
-      break;
+    const filePath = path.join(CONFIG_DIR, name);
+    if (!(await exists(filePath))) continue;
+    const config = await readJsoncConfig(filePath);
+    config.plugin = Array.isArray(config.plugin) ? config.plugin : [];
+    if (config.plugin.some((p) => typeof p === "string" && p.includes(PLUGIN_NAME))) {
+      console.log(`Plugin already in ${filePath}`);
+      updated++;
+      continue;
     }
+    config.plugin.push(pluginEntry);
+    await fs.writeFile(filePath, JSON.stringify(config, null, 2) + "\n", "utf8");
+    console.log(`Registered plugin in ${filePath}`);
+    updated++;
   }
 
-  if (!configFile) {
-    const newConfig = {
-      $schema: "https://opencode.ai/config.json",
-      plugin: [pluginEntry],
-    };
-    configFile = path.join(CONFIG_DIR, "opencode.jsonc");
-    await fs.writeFile(configFile, JSON.stringify(newConfig, null, 2) + "\n", "utf8");
-    console.log(`Created ${configFile}`);
-    return;
+  if (updated === 0) {
+    const filePath = path.join(CONFIG_DIR, "opencode.jsonc");
+    await fs.writeFile(
+      filePath,
+      JSON.stringify({ $schema: "https://opencode.ai/config.json", plugin: [pluginEntry] }, null, 2) + "\n",
+      "utf8",
+    );
+    console.log(`Created ${filePath}`);
   }
-
-  const raw = await fs.readFile(configFile, "utf8");
-  if (raw.includes(PLUGIN_NAME)) {
-    console.log(`Plugin already referenced in ${configFile}`);
-    return;
-  }
-
-  const pluginLine = `    "${pluginEntry}"`;
-  let updated;
-  if (/"plugin"\s*:\s*\[/.test(raw)) {
-    updated = raw.replace(/("plugin"\s*:\s*\[)([\s\S]*?)(\])/m, (_match, open, inner, close) => {
-      const trimmed = inner.trim().replace(/,\s*$/, "");
-      const sep = trimmed.length ? ",\n" : "\n";
-      return `${open}${inner.replace(/\s*,\s*$/, "")}${sep}${pluginLine}\n  ${close}`;
-    });
-  } else {
-    updated = raw.replace(/\{/, `{\n  "plugin": [\n${pluginLine}\n  ],`);
-  }
-
-  await fs.writeFile(configFile, updated, "utf8");
-  console.log(`Registered plugin in ${configFile}`);
 }
 
 async function main() {

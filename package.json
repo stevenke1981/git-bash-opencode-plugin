@@ -1,6 +1,6 @@
 {
   "name": "git-bash-opencode-plugin",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Global OpenCode plugin: Git Bash tools for Unix shell commands on Windows",
   "type": "module",
   "main": "src/index.ts",

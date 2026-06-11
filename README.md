@@ -154,6 +154,7 @@ For a complete Windows agent workflow, install both plugins:
 | `bashInfo` shows "not found" | Install [Git for Windows](https://git-scm.com/download/win) or set `GIT_BASH_PATH` |
 | Plugin not loaded | Run `install.ps1`, check `~/.config/opencode/opencode.jsonc`, restart OpenCode |
 | AI still uses PowerShell | Run `/bash-grep` or `/bash-exec`; guidance injects on first message in Windows |
+| `npm` fails in PowerShell | Use `bashExec({ command: "npm …" })` — never raw `npm` in pwsh |
 
 ## License
 
