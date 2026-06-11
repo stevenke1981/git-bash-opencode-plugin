@@ -26,9 +26,8 @@ You have Git Bash tools for Unix shell semantics. On Windows, **prefer them over
 
 Rules:
 - On Windows, do NOT use \`head\`, \`tail\`, \`grep\`, \`find\` via PowerShell — use bash* tools.
-- On Windows, do NOT run \`npm\`, \`npx\`, or \`node scripts/…\` via PowerShell — use \`bashExec\` (npm often fails or misbehaves in pwsh).
-- Example: \`bashExec({ command: "npm run doctor" })\` or \`bashExec({ command: "node scripts/doctor.mjs" })\`
-- For long multi-line scripts, use \`bashScript\` or keep \`bashExec\` commands concise.
+- \`npm\`, \`npx\`, and \`node\` work fine in PowerShell; use bash* only for **bash/sh scripts** and Unix-style commands (e.g. \`bash install.sh\`, \`grep -r\`, pipes).
+- For long multi-line bash scripts, use \`bashScript\` or keep \`bashExec\` commands concise.
 - \`bashExec\` returns sanitized stdout; check exit code in the result header.
 </GIT_BASH_TOOLS_PLUGIN>`;
 
@@ -92,7 +91,7 @@ export const GitBashToolsPlugin: Plugin = async ({ client, directory, $ }) => {
       output.context.push(`
 ## Git Bash Tools (${PLUGIN_MARKER})
 On Windows prefer: bashExec, bashGrep, bashFind, bashSed, bashRead, bashLs.
-Never use PowerShell for head/tail/grep/find/npm/npx — use bash* tools.
+Never use PowerShell for head/tail/grep/find/bash scripts — use bash* tools. npm/node are fine in pwsh.
 Git Bash: ${bashPath}
 Workdir: ${toBashPath(directory)}
 `);
