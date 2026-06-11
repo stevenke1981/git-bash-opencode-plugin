@@ -4,9 +4,11 @@ Global OpenCode plugin that wraps **Git Bash** (Git for Windows) as dedicated to
 
 Complements [opencode-git-tools](https://github.com/stevenke1981/git-opencode-plugin) (Git operations). This plugin covers **general bash/Unix commands**: `grep`, `find`, `sed`, `head`, `tail`, pipes, and arbitrary scripts.
 
-## Prerequisites
+## For humans — quick start
 
-### 1. Install Git Bash (required on Windows)
+### Prerequisites
+
+#### 1. Install Git Bash (required on Windows)
 
 This plugin depends on **Git for Windows**, which ships `bash.exe` and Unix utilities (`grep`, `find`, `sed`, `awk`, etc.).
 
@@ -45,11 +47,11 @@ $env:GIT_BASH_PATH = "D:\Tools\Git\bin\bash.exe"
 [Environment]::SetEnvironmentVariable("GIT_BASH_PATH", "D:\Tools\Git\bin\bash.exe", "User")
 ```
 
-### 2. Install OpenCode
+#### 2. Install OpenCode
 
 Install [OpenCode](https://opencode.ai/) and ensure `opencode` is available in your terminal.
 
-### 3. Node.js or Bun (for install script)
+#### 3. Node.js or Bun (for install script)
 
 The global installer requires **Node.js** or **Bun** to run `scripts/install-global.mjs`.
 
@@ -91,6 +93,22 @@ node scripts/install-global.mjs
 ```
 
 Restart OpenCode after install.
+
+### What gets installed
+
+| Path | Purpose |
+|------|---------|
+| `~/.config/opencode/plugins/git-bash-opencode-plugin/index.ts` | Plugin entrypoint |
+| `~/.config/opencode/plugins/git-bash-opencode-plugin/git-bash.ts` | Git Bash path resolution and execution |
+| `~/.config/opencode/plugins/git-bash-opencode-plugin/sanitize.ts` | Output cleanup helper |
+| `~/.config/opencode/commands/bash-*.md` | Slash commands |
+
+### OpenCode loading note
+
+OpenCode auto-loads files directly under `~/.config/opencode/plugins/`.
+The installer keeps helper modules in `plugins/git-bash-opencode-plugin/` next
+to `index.ts`; do not copy `git-bash.ts` or `sanitize.ts` into the plugins root,
+because they are imports, not standalone plugins.
 
 ## Verify
 
@@ -137,6 +155,45 @@ git-bash-opencode-plugin/
 2. Runs commands via `bash -lc "cd '/d/project' && …"` for correct working directory
 3. Sanitizes output (strips job-control noise, CRLF warnings)
 4. Injects `<GIT_BASH_TOOLS_PLUGIN>` guidance so models prefer `bash*` over PowerShell
+
+## For AI agents — operating instructions
+
+<!-- AGENT_README: git-bash-opencode-plugin v1.0 -->
+
+You have **bash\*** plugin tools for Unix shell semantics. On Windows, prefer
+them for `grep`, `find`, `sed`, `awk`, `head`, `tail`, pipes, redirects, and
+`bash install.sh` workflows.
+
+### Decision: when to USE bash*
+
+| Task | Tool |
+|------|------|
+| Check availability | `bashInfo` |
+| One-line Unix command | `bashExec` |
+| Search file contents | `bashGrep` |
+| Find files by name/type | `bashFind` |
+| Extract/replace lines | `bashSed` |
+| Read head/tail with line numbers | `bashRead` |
+| List directory Unix-style | `bashLs` |
+| Multi-line script | `bashScript` |
+
+### Decision: when NOT to use
+
+| Situation | Use instead |
+|-----------|-------------|
+| Git workflow | `git*` tools from opencode-git-tools |
+| Node/npm commands on Windows | PowerShell is fine |
+| Native Windows cmdlets | PowerShell is fine |
+| File edits | OpenCode edit tools |
+
+### Rules
+
+1. Run `bashInfo` when Git Bash availability is unknown
+2. Prefer `bashGrep`/`bashFind` over PowerShell string searches for Unix-style queries
+3. Prefer `bashScript` for multi-line scripts instead of huge inline commands
+4. Keep helper modules under `plugins/git-bash-opencode-plugin/`; only `index.ts` is the plugin entrypoint
+
+<!-- END_AGENT_README -->
 
 ## Use with opencode-git-tools
 
