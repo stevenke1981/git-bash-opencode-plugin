@@ -21,7 +21,9 @@ const CONFIG_DIR = process.env.OPENCODE_CONFIG_DIR
 
 const PLUGINS_DIR = path.join(CONFIG_DIR, "plugins");
 const COMMANDS_DIR = path.join(CONFIG_DIR, "commands");
-const TARGET_PLUGIN = path.join(PLUGINS_DIR, PLUGIN_FILE);
+const TARGET_PLUGIN_DIR = path.join(PLUGINS_DIR, PLUGIN_NAME);
+const TARGET_PLUGIN = path.join(TARGET_PLUGIN_DIR, "index.ts");
+const OLD_ROOT_FILES = [PLUGIN_FILE, "git-bash.ts", "sanitize.ts"];
 
 function toConfigPath(absPath) {
   const normalized = absPath.replace(/\\/g, "/");
@@ -88,14 +90,17 @@ async function registerInConfig(pluginEntry) {
     if (!(await exists(filePath))) continue;
     const config = await readJsoncConfig(filePath);
     config.plugin = Array.isArray(config.plugin) ? config.plugin : [];
-    if (config.plugin.some((p) => typeof p === "string" && p.includes(PLUGIN_NAME))) {
-      console.log(`Plugin already in ${filePath}`);
-      updated++;
-      continue;
-    }
+    const before = config.plugin.length;
+    config.plugin = config.plugin.filter(
+      (p) => typeof p !== "string" || !p.includes(PLUGIN_NAME),
+    );
     config.plugin.push(pluginEntry);
     await fs.writeFile(filePath, JSON.stringify(config, null, 2) + "\n", "utf8");
-    console.log(`Registered plugin in ${filePath}`);
+    console.log(
+      before === config.plugin.length
+        ? `Registered plugin in ${filePath}`
+        : `Updated plugin path in ${filePath}`,
+    );
     updated++;
   }
 
@@ -115,15 +120,19 @@ async function main() {
   console.log(`Config dir: ${CONFIG_DIR}`);
 
   await fs.mkdir(PLUGINS_DIR, { recursive: true });
+  await fs.mkdir(TARGET_PLUGIN_DIR, { recursive: true });
   await fs.mkdir(COMMANDS_DIR, { recursive: true });
+
+  for (const file of OLD_ROOT_FILES) {
+    await fs.rm(path.join(PLUGINS_DIR, file), { force: true });
+  }
 
   const srcDir = path.join(ROOT, "src");
   for (const file of await fs.readdir(srcDir)) {
     if (!file.endsWith(".ts")) continue;
-    const dest =
-      file === "index.ts" ? TARGET_PLUGIN : path.join(PLUGINS_DIR, file);
+    const dest = path.join(TARGET_PLUGIN_DIR, file);
     await fs.copyFile(path.join(srcDir, file), dest);
-    console.log(`Plugin file -> ${dest}`);
+    console.log(`${file === "index.ts" ? "Plugin" : "Module"} -> ${dest}`);
   }
 
   if (await exists(path.join(ROOT, "commands"))) {
@@ -140,7 +149,7 @@ async function main() {
   await registerInConfig(pluginEntry);
 
   console.log("\nDone! Restart OpenCode to load the plugin.");
-  console.log("Auto-loaded from: ~/.config/opencode/plugins/");
+  console.log(`Plugin entry: ${toConfigPath(TARGET_PLUGIN)}`);
   console.log(
     "Tools: bashInfo, bashExec, bashGrep, bashFind, bashSed, bashRead, bashLs, bashScript",
   );
